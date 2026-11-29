@@ -61,7 +61,10 @@ public class PaymentResultModel : PageModel
             }
 
             // Prawdziwy status p³atnoœci pochodzi ze Stripe / bazy, a nie z parametru w URL
-            IsSuccess = !canceled && (session.PaymentStatus == "paid" || Ticket.IsPaid);
+            long expectedCents = (long)(Ticket.Price * 100m);
+            bool amountMatches = session.AmountTotal == expectedCents &&
+                string.Equals(session.Currency, "pln", StringComparison.OrdinalIgnoreCase);
+            IsSuccess = !canceled && amountMatches && (session.PaymentStatus == "paid" || Ticket.IsPaid);
 
             return Page();
         }

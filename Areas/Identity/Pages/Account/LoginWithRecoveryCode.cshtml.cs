@@ -10,9 +10,11 @@ using Agroskalka.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 namespace Agroskalka.Areas.Identity.Pages.Account
 {
+    [EnableRateLimiting("mfa")]
     public class LoginWithRecoveryCodeModel : PageModel
     {
         private readonly SignInManager<User> _signInManager;
@@ -53,9 +55,9 @@ namespace Agroskalka.Areas.Identity.Pages.Account
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
             [BindProperty]
-            [Required]
+            [Required(ErrorMessage = "Wpisz kod odzyskiwania.")]
             [DataType(DataType.Text)]
-            [Display(Name = "Recovery Code")]
+            [Display(Name = "Kod odzyskiwania")]
             public string RecoveryCode { get; set; }
         }
 
@@ -95,7 +97,7 @@ namespace Agroskalka.Areas.Identity.Pages.Account
             if (result.Succeeded)
             {
                 _logger.LogInformation("User with ID '{UserId}' logged in with a recovery code.", user.Id);
-                return LocalRedirect(returnUrl ?? Url.Content("~/"));
+                return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/"));
             }
             if (result.IsLockedOut)
             {
@@ -105,7 +107,7 @@ namespace Agroskalka.Areas.Identity.Pages.Account
             else
             {
                 _logger.LogWarning("Invalid recovery code entered for user with ID '{UserId}' ", user.Id);
-                ModelState.AddModelError(string.Empty, "Invalid recovery code entered.");
+                ModelState.AddModelError(string.Empty, "Nieprawidłowy lub wykorzystany kod odzyskiwania.");
                 return Page();
             }
         }

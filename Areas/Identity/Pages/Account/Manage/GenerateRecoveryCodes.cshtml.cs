@@ -76,7 +76,7 @@ namespace Agroskalka.Areas.Identity.Pages.Account.Manage
             RecoveryCodes = recoveryCodes.ToArray();
 
             _logger.LogInformation("User with ID '{UserId}' has generated new 2FA recovery codes.", userId);
-            StatusMessage = "You have generated new recovery codes.";
+            StatusMessage = "Wygenerowano nowe kody odzyskiwania. Poprzednie kody przestały działać.";
             return RedirectToPage("./ShowRecoveryCodes");
         }
     }

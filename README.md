@@ -135,3 +135,7 @@ docker compose down -v
 ```
 
 a następnie ponownie uruchom `start.bat`.
+
+## Dokumentacja MFA i KDR
+
+Opis zmian, ograniczenia i scenariusze testowe: [MFA i zniżka KDR](Docs/MFA_KDR_implementacja_i_testy.md).

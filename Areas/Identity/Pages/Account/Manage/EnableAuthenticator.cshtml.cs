@@ -78,10 +78,10 @@ namespace Agroskalka.Areas.Identity.Pages.Account.Manage
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Required]
-            [StringLength(7, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
+            [Required(ErrorMessage = "Wpisz kod z aplikacji Authenticator.")]
+            [StringLength(7, ErrorMessage = "Kod musi zawierać od {2} do {1} znaków.", MinimumLength = 6)]
             [DataType(DataType.Text)]
-            [Display(Name = "Verification Code")]
+            [Display(Name = "Kod weryfikacyjny")]
             public string Code { get; set; }
         }
 
@@ -92,6 +92,9 @@ namespace Agroskalka.Areas.Identity.Pages.Account.Manage
             {
                 return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
             }
+
+            if (await _userManager.GetTwoFactorEnabledAsync(user))
+                return RedirectToPage("./TwoFactorAuthentication");
 
             await LoadSharedKeyAndQrCodeUriAsync(user);
 
@@ -105,6 +108,9 @@ namespace Agroskalka.Areas.Identity.Pages.Account.Manage
             {
                 return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
             }
+
+            if (await _userManager.GetTwoFactorEnabledAsync(user))
+                return RedirectToPage("./TwoFactorAuthentication");
 
             if (!ModelState.IsValid)
             {
@@ -120,27 +126,27 @@ namespace Agroskalka.Areas.Identity.Pages.Account.Manage
 
             if (!is2faTokenValid)
             {
-                ModelState.AddModelError("Input.Code", "Verification code is invalid.");
+                ModelState.AddModelError("Input.Code", "Nieprawidłowy kod z aplikacji Authenticator.");
                 await LoadSharedKeyAndQrCodeUriAsync(user);
                 return Page();
             }
 
-            await _userManager.SetTwoFactorEnabledAsync(user, true);
+            var enableResult = await _userManager.SetTwoFactorEnabledAsync(user, true);
+            if (!enableResult.Succeeded)
+            {
+                ModelState.AddModelError(string.Empty, "Nie udało się włączyć 2FA. Spróbuj ponownie.");
+                await LoadSharedKeyAndQrCodeUriAsync(user);
+                return Page();
+            }
             var userId = await _userManager.GetUserIdAsync(user);
             _logger.LogInformation("User with ID '{UserId}' has enabled 2FA with an authenticator app.", userId);
 
-            StatusMessage = "Your authenticator app has been verified.";
+            StatusMessage = "Aplikacja Authenticator została poprawnie skonfigurowana.";
 
-            if (await _userManager.CountRecoveryCodesAsync(user) == 0)
-            {
-                var recoveryCodes = await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
-                RecoveryCodes = recoveryCodes.ToArray();
-                return RedirectToPage("./ShowRecoveryCodes");
-            }
-            else
-            {
-                return RedirectToPage("./TwoFactorAuthentication");
-            }
+            // Każda ponowna aktywacja 2FA wydaje nowy zestaw kodów i unieważnia poprzedni.
+            var recoveryCodes = await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
+            RecoveryCodes = recoveryCodes.ToArray();
+            return RedirectToPage("./ShowRecoveryCodes");
         }
 
         private async Task LoadSharedKeyAndQrCodeUriAsync(User user)
