@@ -138,6 +138,12 @@ namespace Agroskalka.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
+                    b.Property<int>("KdrDiscountPercent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(5)
+                        .HasColumnName("kdr_discount_percent");
+
                     b.Property<decimal>("KidPrice")
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)")

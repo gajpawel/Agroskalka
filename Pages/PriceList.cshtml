@@ -43,6 +43,10 @@
             </table>
         </div>
 
+        <p class="text-center text-sm font-semibold text-purple-700 mt-5">
+            Zniżka Karty Dużej Rodziny: @(Model.Tariff.KdrDiscountPercent)% na płatne bilety.
+        </p>
+
         <p class="text-slate-500 text-center text-sm mt-6">
             Cennik obowiązuje od <span class="font-semibold text-slate-700">@Model.Tariff.ValidFrom.ToString("dd.MM.yyyy")</span> 
             do <span class="font-semibold text-slate-700">@Model.Tariff.ValidTo.ToString("dd.MM.yyyy")</span>.

@@ -11,10 +11,9 @@
         validTo = t.ValidTo.ToString("yyyy-MM-dd"),
         kidPrice = t.KidPrice,
         adultPrice = t.AdultPrice,
-        seniorPrice = t.SeniorPrice
+        seniorPrice = t.SeniorPrice,
+        kdrDiscountPercent = t.KdrDiscountPercent
     }));
-
-    var kdrPercent = Agroskalka.Pages.Tickets.BuyTicketModel.KdrDiscountPercent;
 
     var schedulesJson = JsonSerializer.Serialize(Model.ActiveSchedules.Select(s => new
     {
@@ -139,7 +138,7 @@
                        class="mt-1 h-5 w-5 rounded border-purple-300 text-purple-600 focus:ring-purple-500" />
                 <span>
                     <span class="block text-sm font-bold text-slate-900">Posiadam Kartę Dużej Rodziny (KDR)</span>
-                    <span class="block text-sm text-slate-600 mt-1">Zastosuj 5% zniżki do wszystkich płatnych biletów w zamówieniu.</span>
+                    <span class="block text-sm text-slate-600 mt-1">Zastosuj <strong id="kdrInfoRate">–</strong>% zniżki do wszystkich płatnych biletów w zamówieniu.</span>
                     <span class="block text-xs text-slate-500 mt-1">Zniżka jest deklarowana przez kupującego. Przy wejściu do parku obsługa może poprosić o okazanie ważnej KDR.</span>
                 </span>
             </label>
@@ -152,7 +151,7 @@
                 <span><span id="basePrice">0,00</span> zł</span>
             </div>
             <div id="discountRow" class="hidden items-center justify-between text-sm font-semibold text-emerald-700">
-                <span>Zniżka KDR (@kdrPercent%)</span>
+                <span>Zniżka KDR (<span id="kdrSummaryRate">–</span>%)</span>
                 <span>−<span id="discountValue">0,00</span> zł</span>
             </div>
             <div class="flex items-center justify-between border-t border-slate-200 pt-3">
@@ -187,7 +186,8 @@
         const tariffs = @Html.Raw(tariffsJson);
         const schedules = @Html.Raw(schedulesJson);
 
-        const kdrRate = @kdrPercent / 100;
+        const kdrInfoRate = document.getElementById('kdrInfoRate');
+        const kdrSummaryRate = document.getElementById('kdrSummaryRate');
         const kdrCheckbox = document.getElementById('useKdrDiscount');
         const basePriceEl = document.getElementById('basePrice');
         const discountValueEl = document.getElementById('discountValue');
@@ -246,6 +246,9 @@
             });
 
             if (!open) {
+                kdrCheckbox.disabled = true;
+                kdrInfoRate.textContent = '–';
+                kdrSummaryRate.textContent = '–';
                 parkClosedAlert.style.display = 'flex';
                 submitBtn.disabled = true;
                 kidPriceLabel.innerText = "-";
@@ -262,6 +265,12 @@
             parkClosedAlert.style.display = 'none';
 
             if (currentTariff) {
+                const kdrPercent = currentTariff.kdrDiscountPercent;
+                kdrInfoRate.textContent = kdrPercent;
+                kdrSummaryRate.textContent = kdrPercent;
+                kdrCheckbox.disabled = (kdrPercent === 0);
+                if (kdrCheckbox.disabled) kdrCheckbox.checked = false;
+
                 kidPriceLabel.innerText = currentTariff.kidPrice.toFixed(2).replace('.', ',') + " zł";
                 adultPriceLabel.innerText = currentTariff.adultPrice.toFixed(2).replace('.', ',') + " zł";
                 seniorPriceLabel.innerText = currentTariff.seniorPrice.toFixed(2).replace('.', ',') + " zł";
@@ -274,7 +283,7 @@
                 const baseCents = kids * Math.round(currentTariff.kidPrice * 100)
                     + adults * Math.round(currentTariff.adultPrice * 100)
                     + seniors * Math.round(currentTariff.seniorPrice * 100);
-                const discountCents = kdrCheckbox.checked ? Math.round(baseCents * kdrRate) : 0;
+                const discountCents = kdrCheckbox.checked ? Math.round(baseCents * kdrPercent / 100) : 0;
 
                 basePriceEl.innerText = formatCents(baseCents);
                 discountValueEl.innerText = formatCents(discountCents);
@@ -283,6 +292,9 @@
                 totalPriceEl.innerText = formatCents(baseCents - discountCents);
                 submitBtn.disabled = (kids + adults + seniors) <= 0;
             } else {
+                kdrCheckbox.disabled = true;
+                kdrInfoRate.textContent = '–';
+                kdrSummaryRate.textContent = '–';
                 kidPriceLabel.innerText = "Brak cennika";
                 adultPriceLabel.innerText = "Brak cennika";
                 seniorPriceLabel.innerText = "Brak cennika";
