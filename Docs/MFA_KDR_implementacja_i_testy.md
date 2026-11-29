@@ -12,8 +12,10 @@ Według wymagań funkcjonalnych klient może **opcjonalnie** zaznaczyć **5% zni
 - Rabat = zaokrąglone do dwóch miejsc `cena_bazowa * 5 / 100` (zaokrąglenie połówek od zera). `Ticket.Price` to kwota po rabacie, a `Ticket.HasDiscount` zapisuje wybór klienta.
 - Stripe Checkout dostaje `Ticket.Price` w groszach. Webhook porównuje kwotę i walutę (`PLN`) sesji Stripe przed oznaczeniem biletu jako opłacony.
 - Dozwolone są daty bieżące i przyszłe; liczba gości nie może być ujemna ani przekraczać 100. Wymagany jest co najmniej jeden płatny bilet.
-- Migracja bazy nie jest potrzebna: istniejące pole `HasDiscount` już jest w `Ticket`.
-- Opcjonalne ustawianie procentu rabatu przez administratora nie zostało wdrożone.
+- `Ticket.HasDiscount` i `Ticket.Price` zachowują informację o zastosowaniu rabatu oraz cenie końcowej.
+- Administrator określa `Tariff.KdrDiscountPercent` (0–99%) przy tworzeniu nowego cennika. Domyślnie 5%; wartość obowiązuje od daty cennika i może różnić się między cennikami.
+- Potrzebna jest migracja dodająca kolumnę `tariffs.kdr_discount_percent` z wartością domyślną 5 dla istniejących rekordów.
+- Formularz prezentuje procent przypisany do cennika na dzień wizyty; serwer oblicza rabat z tego samego rekordu, bez przyjmowania procentu z przeglądarki.
 
 ## 2. MFA dla kont lokalnych Identity
 
@@ -39,6 +41,9 @@ Według wymagań funkcjonalnych klient może **opcjonalnie** zaznaczyć **5% zni
 | KDR-08 | Anulowana płatność | Bilet nie zostaje opłacony | Do testu |
 | KDR-09 | Webhook ponownie wysłany | Brak niepożądanego efektu | Do testu |
 | KDR-10 | Niezgodna kwota webhooka | Bilet pozostaje nieopłacony | Do testu |
+| KDR-11 | Nowy cennik z KDR 10% i zakup biletu za 100 zł | Formularz 90,00 zł, Stripe 9000 groszy, bilet 90,00 zł | Do testu |
+| KDR-12 | Cennik z KDR 0% | Brak rabatu, `HasDiscount = false` | Do testu |
+| KDR-13 | Administrator wpisuje -1% lub 100% | Walidacja odrzuca ustawienie | Do testu |
 
 **Zaokrąglenie:** 0,10 zł z KDR → rabat 0,01 zł → 0,09 zł; 100 zł z KDR → rabat 5 zł → 95 zł.
 

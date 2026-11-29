@@ -27,6 +27,10 @@ public class AppDbContext : IdentityDbContext<User, Role, int>
         modelBuilder.Entity<Tariff>()
             .Property(t => t.TrainPrice).HasPrecision(10, 2);
 
+        // Dla istniejących cenników migracja zachowa dotychczasową zniżkę 5%.
+        modelBuilder.Entity<Tariff>()
+            .Property(t => t.KdrDiscountPercent).HasDefaultValue(5);
+
         modelBuilder.Entity<Ticket>()
             .Property(t => t.Price).HasPrecision(10, 2);
         

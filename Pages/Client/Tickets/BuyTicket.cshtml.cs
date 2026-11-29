@@ -38,9 +38,6 @@ public class BuyTicketModel : PageModel
     [BindProperty]
     public int SeniorsCount { get; set; }
 
-    // Podstawowy rabat KDR: 5% od wartoœci p³atnych biletów.
-    public const int KdrDiscountPercent = 5;
-
     [BindProperty]
     public bool UseKdrDiscount { get; set; }
 
@@ -115,9 +112,16 @@ public class BuyTicketModel : PageModel
                             (AdultsCount * tariff.AdultPrice) +
                             (SeniorsCount * tariff.SeniorPrice);
 
-        // Kwotê liczymy wy³¹cznie na serwerze; klient wysy³a tylko zgodê na rabat.
-        decimal discount = UseKdrDiscount
-            ? Math.Round(basePrice * KdrDiscountPercent / 100m, 2, MidpointRounding.AwayFromZero)
+        // Kwotê liczymy na serwerze z procentu zapisanego w cenniku dla wybranej daty.
+        if (tariff.KdrDiscountPercent is < 0 or > 99)
+        {
+            ModelState.AddModelError(string.Empty, "Nieprawid³owa konfiguracja zni¿ki KDR.");
+            return Page();
+        }
+
+        bool applyKdrDiscount = UseKdrDiscount && tariff.KdrDiscountPercent > 0;
+        decimal discount = applyKdrDiscount
+            ? Math.Round(basePrice * tariff.KdrDiscountPercent / 100m, 2, MidpointRounding.AwayFromZero)
             : 0m;
         decimal totalPrice = basePrice - discount;
 
@@ -157,7 +161,7 @@ public class BuyTicketModel : PageModel
             BabiesNumber = BabiesCount,
             IsPaid = false, // Oczekuje na p³atnoœæ
             IsChecked = false,
-            HasDiscount = UseKdrDiscount
+            HasDiscount = applyKdrDiscount
         };
 
         _context.Tickets.Add(ticket);
@@ -177,7 +181,7 @@ public class BuyTicketModel : PageModel
             {
                 { "ticket_id", ticket.Id.ToString() },
                 { "ticket_code", ticket.Code },
-                { "kdr_discount_percent", UseKdrDiscount ? KdrDiscountPercent.ToString() : "0" }
+                { "kdr_discount_percent", applyKdrDiscount ? tariff.KdrDiscountPercent.ToString() : "0" }
             },
             LineItems = new List<SessionLineItemOptions>
             {
