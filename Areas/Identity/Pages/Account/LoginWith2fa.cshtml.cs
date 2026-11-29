@@ -29,11 +29,11 @@ namespace Agroskalka.Areas.Identity.Pages.Account
         }
 
         [BindProperty]
-        public InputModel Input { get; set; }
+        public InputModel Input { get; set; } = new();
 
         public bool RememberMe { get; set; }
 
-        public string ReturnUrl { get; set; }
+        public string? ReturnUrl { get; set; }
 
         public class InputModel
         {
@@ -45,7 +45,7 @@ namespace Agroskalka.Areas.Identity.Pages.Account
             )]
             [DataType(DataType.Text)]
             [Display(Name = "Kod z aplikacji Authenticator")]
-            public string TwoFactorCode { get; set; }
+            public string TwoFactorCode { get; set; } = string.Empty;
 
             [Display(Name = "Zapamiętaj to urządzenie")]
             public bool RememberMachine { get; set; }
@@ -53,7 +53,7 @@ namespace Agroskalka.Areas.Identity.Pages.Account
 
         public async Task<IActionResult> OnGetAsync(
             bool rememberMe,
-            string returnUrl = null)
+            string? returnUrl = null)
         {
             // Sprawdzenie, czy użytkownik przeszedł pierwszy etap logowania.
             var user = await _signInManager
@@ -74,7 +74,7 @@ namespace Agroskalka.Areas.Identity.Pages.Account
 
         public async Task<IActionResult> OnPostAsync(
             bool rememberMe,
-            string returnUrl = null)
+            string? returnUrl = null)
         {
             if (!ModelState.IsValid)
             {
@@ -113,7 +113,7 @@ namespace Agroskalka.Areas.Identity.Pages.Account
                     user.Id
                 );
 
-                return LocalRedirect(returnUrl);
+                return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/"));
             }
 
             if (result.IsLockedOut)

@@ -44,8 +44,19 @@ public class StripeWebhookController : ControllerBase
                         var ticket = await _context.Tickets.FirstOrDefaultAsync(t => t.Id == ticketId);
                         if (ticket != null)
                         {
-                            ticket.IsPaid = true;
-                            await _context.SaveChangesAsync();
+                            long expectedCents = (long)(ticket.Price * 100m);
+                            if (session.AmountTotal != expectedCents ||
+                                !string.Equals(session.Currency, "pln", StringComparison.OrdinalIgnoreCase))
+                            {
+                                Console.Error.WriteLine($"[STRIPE] Niezgodna kwota lub waluta dla biletu {ticket.Id}.");
+                                return BadRequest();
+                            }
+
+                            if (!ticket.IsPaid)
+                            {
+                                ticket.IsPaid = true;
+                                await _context.SaveChangesAsync();
+                            }
                         }
                     }
                 }

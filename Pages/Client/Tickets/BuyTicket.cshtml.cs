@@ -38,6 +38,12 @@ public class BuyTicketModel : PageModel
     [BindProperty]
     public int SeniorsCount { get; set; }
 
+    // Podstawowy rabat KDR: 5% od wartoœci p³atnych biletów.
+    public const int KdrDiscountPercent = 5;
+
+    [BindProperty]
+    public bool UseKdrDiscount { get; set; }
+
     public List<Tariff> ActiveTariffs { get; set; } = new();
     public List<Schedule> ActiveSchedules { get; set; } = new();
 
@@ -49,6 +55,23 @@ public class BuyTicketModel : PageModel
     public async Task<IActionResult> OnPostAsync()
     {
         await LoadDataAsync();
+
+        if (!ModelState.IsValid)
+            return Page();
+
+        if (SelectedDate < DateOnly.FromDateTime(DateTime.Today))
+        {
+            ModelState.AddModelError(nameof(SelectedDate), "Nie mo¿na kupiæ biletu na dzieñ, który ju¿ min¹³.");
+            return Page();
+        }
+
+        // Nie ufamy wartoœciom liczników przes³anym z przegl¹darki.
+        long totalGuests = (long)BabiesCount + KidsCount + AdultsCount + SeniorsCount;
+        if (BabiesCount < 0 || KidsCount < 0 || AdultsCount < 0 || SeniorsCount < 0 || totalGuests > 100)
+        {
+            ModelState.AddModelError(string.Empty, "Podaj poprawn¹ liczbê goœci (maksymalnie 100 osób).");
+            return Page();
+        }
 
         var selectedDateTime = SelectedDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
@@ -88,9 +111,15 @@ public class BuyTicketModel : PageModel
         }
 
         // 3. Walidacja liczby goœci i obliczenie kwoty
-        decimal totalPrice = (KidsCount * tariff.KidPrice) +
-                             (AdultsCount * tariff.AdultPrice) +
-                             (SeniorsCount * tariff.SeniorPrice);
+        decimal basePrice = (KidsCount * tariff.KidPrice) +
+                            (AdultsCount * tariff.AdultPrice) +
+                            (SeniorsCount * tariff.SeniorPrice);
+
+        // Kwotê liczymy wy³¹cznie na serwerze; klient wysy³a tylko zgodê na rabat.
+        decimal discount = UseKdrDiscount
+            ? Math.Round(basePrice * KdrDiscountPercent / 100m, 2, MidpointRounding.AwayFromZero)
+            : 0m;
+        decimal totalPrice = basePrice - discount;
 
         if (KidsCount <= 0 && AdultsCount <= 0 && SeniorsCount <= 0)
         {
@@ -128,7 +157,7 @@ public class BuyTicketModel : PageModel
             BabiesNumber = BabiesCount,
             IsPaid = false, // Oczekuje na p³atnoœæ
             IsChecked = false,
-            HasDiscount = false
+            HasDiscount = UseKdrDiscount
         };
 
         _context.Tickets.Add(ticket);
@@ -147,7 +176,8 @@ public class BuyTicketModel : PageModel
             Metadata = new Dictionary<string, string>
             {
                 { "ticket_id", ticket.Id.ToString() },
-                { "ticket_code", ticket.Code }
+                { "ticket_code", ticket.Code },
+                { "kdr_discount_percent", UseKdrDiscount ? KdrDiscountPercent.ToString() : "0" }
             },
             LineItems = new List<SessionLineItemOptions>
             {
