@@ -17,6 +17,13 @@
         </div>
     </div>
 
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="mb-6 rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700 font-medium">
+            @Model.ErrorMessage
+        </div>
+    }
+
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200 text-left">
@@ -36,8 +43,8 @@
                 <tbody class="divide-y divide-slate-200">
                     @foreach (var item in Model.Tariffs)
                     {
-                        // Sprawdzamy czy cennik obowiązuje dzisiaj
                         bool isCurrentlyActive = item.ValidFrom <= DateTime.UtcNow && item.ValidTo >= DateTime.UtcNow;
+                        bool hasTickets = Model.TariffsWithTickets.Contains(item.Id);
 
                         <tr class="hover:bg-slate-50 transition-colors">
                             <td class="px-6 py-4">
@@ -62,11 +69,23 @@
                             <td class="px-6 py-4 text-sm text-slate-900 font-bold">@item.TrainPrice.ToString("C")</td>
                             <td class="px-6 py-4 text-sm text-purple-700 font-semibold">@(item.KdrDiscountPercent)%</td>
                             <td class="px-6 py-4 text-right">
-                                <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" onsubmit="return confirm('Czy na pewno chcesz usunąć ten cennik? Poprzedni cennik zostanie automatycznie wydłużony.');">
-                                    <button type="submit" class="text-red-500 hover:text-red-700 font-medium text-sm transition-colors">
+                                @if (hasTickets)
+                                {
+                                    <button type="button"
+                                            disabled
+                                            title="Nie można usunąć — na ten cennik sprzedano już bilety"
+                                            class="text-slate-300 font-medium text-sm cursor-not-allowed">
                                         Usuń
                                     </button>
-                                </form>
+                                }
+                                else
+                                {
+                                    <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" onsubmit="return confirm('Czy na pewno chcesz usunąć ten cennik? Poprzedni cennik zostanie automatycznie wydłużony.');">
+                                        <button type="submit" class="text-red-500 hover:text-red-700 font-medium text-sm transition-colors">
+                                            Usuń
+                                        </button>
+                                    </form>
+                                }
                             </td>
                         </tr>
                     }

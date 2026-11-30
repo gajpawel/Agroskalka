@@ -123,7 +123,7 @@ Skrypt automatycznie:
 | Rola | Email | Hasło |
 | --- | --- | --- |
 | **Administrator (lokalne)** | `account@example.com` | `Haslo1` |
-| **Administrator (Keycloak)** | `admin@agroskalka.pl` | `admin` |
+| **Administrator (Keycloak)** | `admin@agroskalka.pl` | `administrator` <br> **Wymuszona zmiana przy pierwszym logowaniu* |
 
 ### Resetowanie kontenerów
 

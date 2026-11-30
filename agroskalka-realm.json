@@ -473,6 +473,7 @@
   "requiredCredentials": [
     "password"
   ],
+  "passwordPolicy": "length(12)",
   "otpPolicyType": "totp",
   "otpPolicyAlgorithm": "HmacSHA256",
   "otpPolicyInitialCounter": 0,
@@ -543,11 +544,18 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${KC_TEST_ADMIN_PASSWORD}",
-          "temporary": false
+          "value": "administrator",
+          "temporary": true
         }
       ],
-      "realmRoles": ["Admin"]
+      "requiredActions": ["UPDATE_PASSWORD"],
+      "realmRoles": ["Admin"],
+      "clientRoles": {
+        "account": [
+          "manage-account",
+          "view-profile"
+        ]
+      }
     }
   ],
   "scopeMappings": [
@@ -733,7 +741,7 @@
       "clientAuthenticatorType": "client-secret",
       "secret": "${OIDC_CLIENT_SECRET}",
       "redirectUris": [
-        "http://127.0.0.1:5107/signin-oidc"
+        "${APP_URL}/signin-oidc"
       ],
       "webOrigins": [],
       "notBefore": 0,
@@ -751,7 +759,7 @@
         "client.secret.creation.time": "1795100408",
         "standard.token.exchange.enabled": "false",
         "oauth2.jwt.authorization.grant.enabled": "false",
-        "post.logout.redirect.uris": "http://127.0.0.1:5107/signout-callback-oidc",
+        "post.logout.redirect.uris": "${APP_URL}/signout-callback-oidc",
         "frontchannel.logout.session.required": "true",
         "oauth2.device.authorization.grant.enabled": "false",
         "use.jwks.url": "false",

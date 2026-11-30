@@ -24,17 +24,24 @@ namespace Agroskalka.Pages.Admin.Tariffs
             return Page();
         }
 
-       public async Task<IActionResult> OnPostAsync()
+        public async Task<IActionResult> OnPostAsync()
         {
             if (!ModelState.IsValid)
             {
                 return Page();
             }
 
-            // Wymuszenie strefy UTC dla daty przychodzącej z formularza
-            Tariff.ValidFrom = DateTime.SpecifyKind(Tariff.ValidFrom, DateTimeKind.Utc);
+            // Wymuszenie strefy UTC i samej daty (00:00:00)
+            Tariff.ValidFrom = DateTime.SpecifyKind(Tariff.ValidFrom.Date, DateTimeKind.Utc);
 
-            // 1. Opcjonalnie: Zablokuj dodanie dwóch cenników tego samego dnia
+            // 0. Zablokuj datę w przeszłości
+            if (Tariff.ValidFrom < DateTime.UtcNow.Date)
+            {
+                ModelState.AddModelError("Tariff.ValidFrom", "Nie można dodać cennika zaczynającego się w przeszłości.");
+                return Page();
+            }
+
+            // 1. Zablokuj dodanie dwóch cenników tego samego dnia
             var existingExact = await _context.Tariffs.FirstOrDefaultAsync(t => t.ValidFrom == Tariff.ValidFrom);
             if (existingExact != null)
             {
