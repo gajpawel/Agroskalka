@@ -39,7 +39,8 @@
   </ItemGroup>
 
   <Target Name="TailwindCSS" BeforeTargets="Build">
-    <Exec Command="npx @tailwindcss/cli -i ./wwwroot/css/app.css -o ./wwwroot/css/site.css" />
+    <Exec Condition="'$(SkipTailwindBuild)' != 'true'"
+          Command="npx @tailwindcss/cli -i ./wwwroot/css/app.css -o ./wwwroot/css/site.css" />
   </Target>
   
 </Project>

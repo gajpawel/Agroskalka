@@ -58,15 +58,15 @@ public class BuyTicketModel : PageModel
 
         if (SelectedDate < DateOnly.FromDateTime(DateTime.Today))
         {
-            ModelState.AddModelError(nameof(SelectedDate), "Nie mo¿na kupiæ biletu na dzieñ, który ju¿ min¹³.");
+            ModelState.AddModelError(nameof(SelectedDate), "Nie moÅ¼na kupiÄ‡ biletu na dzieÅ„, ktÃ³ry juÅ¼ minÄ…Å‚.");
             return Page();
         }
 
-        // Nie ufamy wartoœciom liczników przes³anym z przegl¹darki.
+        // Nie ufamy wartoÅ›ciom licznikÃ³w przesÅ‚anym z przeglÄ…darki.
         long totalGuests = (long)BabiesCount + KidsCount + AdultsCount + SeniorsCount;
         if (BabiesCount < 0 || KidsCount < 0 || AdultsCount < 0 || SeniorsCount < 0 || totalGuests > 100)
         {
-            ModelState.AddModelError(string.Empty, "Podaj poprawn¹ liczbê goœci (maksymalnie 100 osób).");
+            ModelState.AddModelError(string.Empty, "Podaj poprawnÄ… liczbÄ™ goÅ›ci (maksymalnie 100 osÃ³b).");
             return Page();
         }
 
@@ -103,19 +103,19 @@ public class BuyTicketModel : PageModel
 
         if (tariff == null)
         {
-            ModelState.AddModelError("SelectedDate", "Brak aktywnego cennika na wybrany dzieñ.");
+            ModelState.AddModelError("SelectedDate", "Brak aktywnego cennika na wybrany dzieÅ„.");
             return Page();
         }
 
-        // 3. Walidacja liczby goœci i obliczenie kwoty
+        // 3. Walidacja liczby goÅ›ci i obliczenie kwoty
         decimal basePrice = (KidsCount * tariff.KidPrice) +
                             (AdultsCount * tariff.AdultPrice) +
                             (SeniorsCount * tariff.SeniorPrice);
 
-        // Kwotê liczymy na serwerze z procentu zapisanego w cenniku dla wybranej daty.
+        // KwotÄ™ liczymy na serwerze z procentu zapisanego w cenniku dla wybranej daty.
         if (tariff.KdrDiscountPercent is < 0 or > 99)
         {
-            ModelState.AddModelError(string.Empty, "Nieprawid³owa konfiguracja zni¿ki KDR.");
+            ModelState.AddModelError(string.Empty, "NieprawidÅ‚owa konfiguracja zniÅ¼ki KDR.");
             return Page();
         }
 
@@ -127,7 +127,7 @@ public class BuyTicketModel : PageModel
 
         if (KidsCount <= 0 && AdultsCount <= 0 && SeniorsCount <= 0)
         {
-            ModelState.AddModelError("", "Musisz wybraæ przynajmniej jeden p³atny bilet.");
+            ModelState.AddModelError("", "Musisz wybraÄ‡ przynajmniej jeden pÅ‚atny bilet.");
             return Page();
         }
 
@@ -141,25 +141,25 @@ public class BuyTicketModel : PageModel
 
         // 5. Zapis rekordu Ticket ze statusem IsPaid = false
         var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier)
-                              ?? User.FindFirstValue("UserId"); // zabezpieczenie, jeœli u¿ywasz w³asnego claima
+                              ?? User.FindFirstValue("UserId"); // zabezpieczenie, jeÅ›li uÅ¼ywasz wÅ‚asnego claima
 
         if (!int.TryParse(userIdClaim, out int currentUserId))
         {
-            return Challenge(); // Przekieruje do strony logowania, jeœli sesja wygas³a
+            return Challenge(); // Przekieruje do strony logowania, jeÅ›li sesja wygasÅ‚a
         }
 
         var ticket = new Ticket
         {
             Code = ticketCode,
             TariffId = tariff.Id,
-            UserId = currentUserId, // Docelowo z zalogowanego u¿ytkownika
+            UserId = currentUserId, // Docelowo z zalogowanego uÅ¼ytkownika
             Price = totalPrice,
             Date = SelectedDate,
             KidsNumber = KidsCount,
             AdultsNumber = AdultsCount,
             SeniorsNumber = SeniorsCount,
             BabiesNumber = BabiesCount,
-            IsPaid = false, // Oczekuje na p³atnoœæ
+            IsPaid = false, // Oczekuje na pÅ‚atnoÅ›Ä‡
             IsChecked = false,
             HasDiscount = applyKdrDiscount
         };
@@ -190,12 +190,12 @@ public class BuyTicketModel : PageModel
                     PriceData = new SessionLineItemPriceDataOptions
                     {
                         Currency = "pln",
-                        // Stripe operuje w groszach (long), dlatego mno¿ymy przez 100
+                        // Stripe operuje w groszach (long), dlatego mnoÅ¼ymy przez 100
                         UnitAmount = (long)(totalPrice * 100),
                         ProductData = new SessionLineItemPriceDataProductDataOptions
                         {
-                            Name = $"Bilet wstêpu do Agroska³ki ({SelectedDate:dd.MM.yyyy})",
-                            Description = $"Kod biletu: {ticket.Code} | Doroœli: {AdultsCount}, Dzieci: {KidsCount}, Seniorzy: {SeniorsCount}, Maluchy <90cm: {BabiesCount}"
+                            Name = $"Bilet wstÄ™pu do AgroskaÅ‚ki ({SelectedDate:dd.MM.yyyy})",
+                            Description = $"Kod biletu: {ticket.Code} | DoroÅ›li: {AdultsCount}, Dzieci: {KidsCount}, Seniorzy: {SeniorsCount}, Maluchy <90cm: {BabiesCount}"
                         }
                     },
                     Quantity = 1
@@ -206,7 +206,7 @@ public class BuyTicketModel : PageModel
         var service = new SessionService();
         Session session = await service.CreateAsync(options);
 
-        // Przekierowanie u¿ytkownika na bramkê p³atnoœci Stripe
+        // Przekierowanie uÅ¼ytkownika na bramkÄ™ pÅ‚atnoÅ›ci Stripe
         Response.Headers.Location = session.Url;
         return new StatusCodeResult(303);
     }

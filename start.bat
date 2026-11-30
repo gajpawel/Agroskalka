@@ -7,7 +7,8 @@ echo  URUCHAMIANIE PROJEKTU AGROSKALKA
 echo ========================================================
 
 echo [1/3] Uruchamianie kontenerow Docker (PostgreSQL, Keycloak, Mailpit, Stripe CLI)...
-docker compose up -d
+docker compose stop web >nul 2>&1
+docker compose up -d --wait db keycloak mailpit stripe-cli
 if %errorlevel% neq 0 (
     echo [BLAD] Nie udalo sie uruchomic kontenerow. Upewnij sie, ze Docker Desktop jest wlaczony!
     pause

@@ -30,7 +30,7 @@ public class PaymentResultModel : PageModel
             return RedirectToPage("/Client/Index");
         }
 
-        // 2. Pobranie ID zalogowanego uøytkownika z Claims
+        // 2. Pobranie ID zalogowanego u≈ºytkownika z Claims
         var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!int.TryParse(userIdClaim, out int currentUserId))
         {
@@ -39,7 +39,7 @@ public class PaymentResultModel : PageModel
 
         try
         {
-            // 3. Weryfikacja sesji bezpoúrednio w API Stripe
+            // 3. Weryfikacja sesji bezpo≈õrednio w API Stripe
             var sessionService = new SessionService();
             var session = await sessionService.GetAsync(sessionId);
 
@@ -50,17 +50,17 @@ public class PaymentResultModel : PageModel
                 return NotFound();
             }
 
-            // 4. Pobranie biletu TYLKO jeúli naleøy do zalogowanego uøytkownika
+            // 4. Pobranie biletu TYLKO je≈õli nale≈ºy do zalogowanego u≈ºytkownika
             Ticket = await _context.Tickets
                 .FirstOrDefaultAsync(t => t.Id == ticketId && t.UserId == currentUserId);
 
             if (Ticket == null)
             {
-                // Bilet nie istnieje lub naleøy do kogoú innego
+                // Bilet nie istnieje lub nale≈ºy do kogo≈õ innego
                 return Forbid();
             }
 
-            // Prawdziwy status p≥atnoúci pochodzi ze Stripe / bazy, a nie z parametru w URL
+            // Prawdziwy status p≈Çatno≈õci pochodzi ze Stripe / bazy, a nie z parametru w URL
             long expectedCents = (long)(Ticket.Price * 100m);
             bool amountMatches = session.AmountTotal == expectedCents &&
                 string.Equals(session.Currency, "pln", StringComparison.OrdinalIgnoreCase);
@@ -70,7 +70,7 @@ public class PaymentResultModel : PageModel
         }
         catch
         {
-            // Niepoprawny lub sfa≥szowany sessionId
+            // Niepoprawny lub sfa≈Çszowany sessionId
             return RedirectToPage("/Client/Index");
         }
     }

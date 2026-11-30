@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Agroskalka.Data;
 using Agroskalka.Models;
@@ -9,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Stripe;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Localization;
 
 DotNetEnv.Env.Load();
 StripeConfiguration.ApiKey = Environment.GetEnvironmentVariable("STRIPE_SECRET_KEY");
@@ -202,6 +204,13 @@ builder.Services.AddAuthentication()
         options.SignInScheme = IdentityConstants.ExternalScheme;
         options.Authority = Environment.GetEnvironmentVariable("OIDC_AUTHORITY")
                             ?? "http://localhost:8080/realms/agroskalka";
+
+        var metadataAddress = Environment.GetEnvironmentVariable("OIDC_METADATA_ADDRESS");
+        if (!string.IsNullOrEmpty(metadataAddress))
+        {
+            options.MetadataAddress = metadataAddress;
+        }
+
         options.ClientId = Environment.GetEnvironmentVariable("OIDC_CLIENT_ID")
                            ?? "agroskalka-web";
         options.ClientSecret = Environment.GetEnvironmentVariable("OIDC_CLIENT_SECRET");
@@ -209,7 +218,17 @@ builder.Services.AddAuthentication()
         options.ResponseType = "code";
         options.SaveTokens = true;
         options.GetClaimsFromUserInfoEndpoint = true;
-        options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+
+        var requireHttpsEnv = Environment.GetEnvironmentVariable("OIDC_REQUIRE_HTTPS_METADATA");
+        options.RequireHttpsMetadata = string.IsNullOrEmpty(requireHttpsEnv)
+            ? !builder.Environment.IsDevelopment()
+            : bool.Parse(requireHttpsEnv);
+
+        if (!options.RequireHttpsMetadata)
+        {
+            options.CorrelationCookie.SameSite = SameSiteMode.Lax;
+            options.NonceCookie.SameSite = SameSiteMode.Lax;
+        }
 
         options.Scope.Clear();
         options.Scope.Add("openid");
@@ -289,7 +308,7 @@ using (var scope = app.Services.CreateScope())
             IsApproved = true
         };
 
-        var result = await users.CreateAsync(admin, "Haslo1");
+        var result = await users.CreateAsync(admin, "administrator");
 
         if (result.Succeeded)
         {
@@ -305,6 +324,25 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+var enableHttpsRedirection = !string.Equals(
+    Environment.GetEnvironmentVariable("ENABLE_HTTPS_REDIRECTION"),
+    "false",
+    StringComparison.OrdinalIgnoreCase);
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error");
+    if (enableHttpsRedirection)
+    {
+        app.UseHsts();
+    }
+}
+
+if (enableHttpsRedirection)
+{
+    app.UseHttpsRedirection();
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
@@ -313,6 +351,17 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
+var plCulture = new CultureInfo("pl-PL");
+// Zachowuje kropkę dla pól <input type="number"> w formularzach, a walutę ("C") nadal wyświetla jako "25,00 zł"
+plCulture.NumberFormat.NumberDecimalSeparator = ".";
+
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(plCulture),
+    SupportedCultures = new[] { plCulture },
+    SupportedUICultures = new[] { plCulture }
+});
 
 app.UseRouting();
 
