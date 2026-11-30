@@ -17,15 +17,40 @@
         </a>
     </div>
 
+    <nav aria-label="Kategorie biletów" class="flex flex-wrap gap-2 mb-6">
+        <a asp-page="./Index" asp-route-tab="active"
+           aria-current="@(Model.SelectedTab == "active" ? "page" : null)"
+           class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors @(Model.SelectedTab == "active" ? "bg-emerald-600 text-white" : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50")">
+            Aktywne <span class="rounded-full px-2 py-0.5 text-xs @(Model.SelectedTab == "active" ? "bg-white/20" : "bg-slate-100")">@Model.ActiveTicketCount</span>
+        </a>
+        <a asp-page="./Index" asp-route-tab="past"
+           aria-current="@(Model.SelectedTab == "past" ? "page" : null)"
+           class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors @(Model.SelectedTab == "past" ? "bg-slate-700 text-white" : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50")">
+            Przeszłe <span class="rounded-full px-2 py-0.5 text-xs @(Model.SelectedTab == "past" ? "bg-white/20" : "bg-slate-100")">@Model.PastTicketCount</span>
+        </a>
+        <a asp-page="./Index" asp-route-tab="unpaid"
+           aria-current="@(Model.SelectedTab == "unpaid" ? "page" : null)"
+           class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors @(Model.SelectedTab == "unpaid" ? "bg-amber-500 text-white" : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50")">
+            Oczekujące na płatność <span class="rounded-full px-2 py-0.5 text-xs @(Model.SelectedTab == "unpaid" ? "bg-white/20" : "bg-slate-100")">@Model.UnpaidTicketCount</span>
+        </a>
+    </nav>
+
     @if (Model.Tickets.Count == 0)
     {
         <div class="rounded-2xl border border-slate-200 bg-white shadow-sm p-8 text-center">
-            <h2 class="text-xl font-bold text-slate-900">Nie masz jeszcze biletów</h2>
-            <p class="mt-3 text-slate-600">Po zakupie bilet pojawi się tutaj.</p>
-            <a asp-page="/Client/Tickets/BuyTicket"
-               class="inline-block mt-6 rounded-xl bg-purple-600 px-5 py-3 font-semibold text-white hover:bg-purple-700">
-                Przejdź do zakupu
-            </a>
+            <h2 class="text-xl font-bold text-slate-900">
+                @(Model.SelectedTab switch
+                {
+                    "past" => "Brak biletów w historii",
+                    "unpaid" => "Brak biletów oczekujących na płatność",
+                    _ => "Brak aktywnych biletów"
+                })
+            </h2>
+            <p class="mt-3 text-slate-600">
+                @(Model.SelectedTab == "unpaid"
+                    ? "Nie masz żadnych biletów, za które trzeba dokończyć płatność."
+                    : "Bilety przypisane do tej kategorii pojawią się tutaj.")
+            </p>
         </div>
     }
     else
