@@ -17,6 +17,13 @@
         </a>
     </div>
 
+    @if (TempData["ErrorMessage"] is string errorMsg)
+    {
+        <div class="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
+            @errorMsg
+        </div>
+    }
+
     <nav aria-label="Kategorie biletów" class="flex flex-wrap gap-2 mb-6">
         <a asp-page="./Index" asp-route-tab="active"
            aria-current="@(Model.SelectedTab == "active" ? "page" : null)"
@@ -89,13 +96,36 @@
                             <p>Seniorzy: <strong class="text-slate-900">@ticket.SeniorsNumber</strong></p>
                             <p>Maluchy: <strong class="text-slate-900">@ticket.BabiesNumber</strong></p>
                         </div>
-                        <div class="sm:text-right">
-                            @if (ticket.HasDiscount)
+                        <div class="sm:text-right flex flex-col sm:items-end justify-between">
+                            <div>
+                                @if (ticket.HasDiscount)
+                                {
+                                    <p class="text-emerald-700 font-semibold">Uwzględniono rabat KDR 5%</p>
+                                }
+                                <p class="mt-1 text-slate-500">Cena biletu</p>
+                                <p class="text-2xl font-bold text-slate-900">@ticket.Price.ToString("N2") zł</p>
+                            </div>
+
+                            @if (!ticket.IsPaid)
                             {
-                                <p class="text-emerald-700 font-semibold">Uwzględniono rabat KDR 5%</p>
+                                <div class="mt-4">
+                                    @if (ticket.Date >= today)
+                                    {
+                                        <form method="post" asp-page-handler="Pay" asp-route-ticketId="@ticket.Id">
+                                            <button type="submit"
+                                                    class="inline-flex items-center justify-center rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-amber-600 shadow-sm transition-colors">
+                                                Opłać bilet
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="inline-block text-xs font-medium text-red-600">
+                                            Termin wizyty minął — nie można opłacić
+                                        </span>
+                                    }
+                                </div>
                             }
-                            <p class="mt-1 text-slate-500">Cena biletu</p>
-                            <p class="text-2xl font-bold text-slate-900">@ticket.Price.ToString("N2") zł</p>
                         </div>
                     </div>
                 </article>
