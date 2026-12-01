@@ -17,6 +17,15 @@
         </a>
     </div>
 
+    @if (TempData["ErrorMessage"] is string errorMsg)
+    {
+        <div class="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
+            @errorMsg
+        </div>
+    }
+
+    <div id="ticket-pdf-error" class="hidden mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700" role="alert"></div>
+
     <nav aria-label="Kategorie biletów" class="flex flex-wrap gap-2 mb-6">
         <a asp-page="./Index" asp-route-tab="active"
            aria-current="@(Model.SelectedTab == "active" ? "page" : null)"
@@ -72,32 +81,81 @@
                         : "bg-emerald-100 text-emerald-800";
 
                 <article class="rounded-2xl border border-slate-200 bg-white shadow-sm p-6">
-                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-                        <div>
-                            <p class="text-sm text-slate-500">Bilet na dzień @ticket.Date.ToString("dd.MM.yyyy")</p>
-                            <h2 class="text-xl font-bold text-slate-900 mt-1">@ticket.Code</h2>
+                    <div id="ticket-pdf-content-@ticket.Id" class="ticket-pdf-content">
+                        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                            <div>
+                                <p class="text-sm text-slate-500">Bilet na dzień @ticket.Date.ToString("dd.MM.yyyy")</p>
+                                <h2 class="text-xl font-bold text-slate-900 mt-1">@ticket.Code</h2>
+                            </div>
+                            <span class="inline-flex self-start rounded-full px-3 py-1 text-sm font-semibold @statusColor">
+                                @status
+                            </span>
                         </div>
-                        <span class="inline-flex self-start rounded-full px-3 py-1 text-sm font-semibold @statusColor">
-                            @status
-                        </span>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5 pt-5 border-t border-slate-100 text-sm">
+                            <div class="text-slate-600">
+                                <p>Dorośli: <strong class="text-slate-900">@ticket.AdultsNumber</strong></p>
+                                <p>Dzieci: <strong class="text-slate-900">@ticket.KidsNumber</strong></p>
+                                <p>Seniorzy: <strong class="text-slate-900">@ticket.SeniorsNumber</strong></p>
+                                <p>Maluchy: <strong class="text-slate-900">@ticket.BabiesNumber</strong></p>
+                            </div>
+                            <div class="sm:text-right">
+                                @if (ticket.HasDiscount)
+                                {
+                                    <p class="text-emerald-700 font-semibold">Uwzględniono rabat KDR 5%</p>
+                                }
+                                <p class="mt-1 text-slate-500">Cena biletu</p>
+                                <p class="text-2xl font-bold text-slate-900">@ticket.Price.ToString("N2") zł</p>
+                            </div>
+                        </div>
+
+                        @if (ticket.IsPaid)
+                        {
+                            <div class="mt-5 pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                                <div>
+                                    <h3 class="font-semibold text-slate-900">Kod QR biletu</h3>
+                                    <p class="mt-1 text-sm text-slate-500">Pokaż go przy wejściu, aby zweryfikować bilet.</p>
+                                </div>
+                                <div data-ticket-qr="@ticket.Code"
+                                     class="flex h-52 w-52 items-center justify-center self-center rounded-lg border border-slate-200 bg-white p-2 sm:self-auto"
+                                     role="img"
+                                     aria-label="Kod QR biletu @ticket.Code"></div>
+                            </div>
+                        }
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5 pt-5 border-t border-slate-100 text-sm">
-                        <div class="text-slate-600">
-                            <p>Dorośli: <strong class="text-slate-900">@ticket.AdultsNumber</strong></p>
-                            <p>Dzieci: <strong class="text-slate-900">@ticket.KidsNumber</strong></p>
-                            <p>Seniorzy: <strong class="text-slate-900">@ticket.SeniorsNumber</strong></p>
-                            <p>Maluchy: <strong class="text-slate-900">@ticket.BabiesNumber</strong></p>
-                        </div>
-                        <div class="sm:text-right">
-                            @if (ticket.HasDiscount)
+                    @if (!ticket.IsPaid)
+                    {
+                        <div class="mt-5 pt-5 border-t border-slate-100">
+                            @if (ticket.Date >= today)
                             {
-                                <p class="text-emerald-700 font-semibold">Uwzględniono rabat KDR 5%</p>
+                                <form method="post" asp-page-handler="Pay" asp-route-ticketId="@ticket.Id">
+                                    <button type="submit"
+                                            class="inline-flex items-center justify-center rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-amber-600 shadow-sm transition-colors">
+                                        Opłać bilet
+                                    </button>
+                                </form>
                             }
-                            <p class="mt-1 text-slate-500">Cena biletu</p>
-                            <p class="text-2xl font-bold text-slate-900">@ticket.Price.ToString("N2") zł</p>
+                            else
+                            {
+                                <span class="inline-block text-xs font-medium text-red-600">
+                                    Termin wizyty minął — nie można opłacić
+                                </span>
+                            }
                         </div>
-                    </div>
+                    }
+                    else
+                    {
+                        <div class="mt-5 flex justify-end">
+                            <button type="button"
+                                    data-download-ticket-pdf
+                                    data-ticket-id="@ticket.Id"
+                                    data-ticket-code="@ticket.Code"
+                                    class="inline-flex items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 shadow-sm transition-colors">
+                                Pobierz PDF
+                            </button>
+                        </div>
+                    }
                 </article>
             }
         </div>
@@ -106,3 +164,89 @@
         </p>
     }
 </div>
+
+@section Scripts {
+    <script src="~/lib/qrcode.min.js" asp-append-version="true"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.4/dist/html2canvas-pro.min.js"></script>
+    <script>
+        document.querySelectorAll("[data-ticket-qr]").forEach((container) => {
+            if (typeof QRCode === "undefined") {
+                container.textContent = "Nie udało się wygenerować kodu QR.";
+                return;
+            }
+
+            new QRCode(container, {
+                text: container.dataset.ticketQr,
+                width: 180,
+                height: 180,
+                colorDark: "#0f172a",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        });
+
+        const pdfError = document.getElementById("ticket-pdf-error");
+        document.querySelectorAll("[data-download-ticket-pdf]").forEach((button) => {
+            button.addEventListener("click", async () => {
+                const ticketId = button.dataset.ticketId;
+                const ticketCode = button.dataset.ticketCode;
+                const ticketContent = document.getElementById(`ticket-pdf-content-${ticketId}`);
+
+                if (typeof window.html2canvas !== "function" ||
+                    !window.jspdf ||
+                    typeof window.jspdf.jsPDF !== "function" ||
+                    !ticketContent) {
+                    pdfError.textContent = "Nie udało się załadować generatora PDF. Odśwież stronę i spróbuj ponownie.";
+                    pdfError.classList.remove("hidden");
+                    return;
+                }
+
+                pdfError.classList.add("hidden");
+                button.disabled = true;
+                button.textContent = "Generowanie PDF...";
+
+                try {
+                    const canvas = await window.html2canvas(ticketContent, {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: "#ffffff"
+                    });
+                    const pdf = new window.jspdf.jsPDF({
+                        unit: "mm",
+                        format: "a4",
+                        orientation: "portrait"
+                    });
+                    const pageWidth = pdf.internal.pageSize.getWidth();
+                    const pageHeight = pdf.internal.pageSize.getHeight();
+                    const margin = 10;
+                    const imageWidth = pageWidth - margin * 2;
+                    const imageHeight = canvas.height * imageWidth / canvas.width;
+                    const printableHeight = pageHeight - margin * 2;
+                    const imageData = canvas.toDataURL("image/jpeg", 0.98);
+                    let remainingHeight = imageHeight;
+                    let imageY = margin;
+
+                    pdf.addImage(imageData, "JPEG", margin, imageY, imageWidth, imageHeight);
+                    remainingHeight -= printableHeight;
+
+                    while (remainingHeight > 0) {
+                        pdf.addPage();
+                        imageY = margin - (imageHeight - remainingHeight);
+                        pdf.addImage(imageData, "JPEG", margin, imageY, imageWidth, imageHeight);
+                        remainingHeight -= printableHeight;
+                    }
+
+                    pdf.save(`bilet-${ticketCode}.pdf`);
+                } catch (error) {
+                    console.error("Nie udało się wygenerować PDF biletu.", error);
+                    pdfError.textContent = "Nie udało się wygenerować PDF biletu. Spróbuj ponownie.";
+                    pdfError.classList.remove("hidden");
+                } finally {
+                    button.disabled = false;
+                    button.textContent = "Pobierz PDF";
+                }
+            });
+        });
+    </script>
+}

@@ -152,7 +152,7 @@ public class BuyTicketModel : PageModel
         {
             Code = ticketCode,
             TariffId = tariff.Id,
-            UserId = currentUserId, // Docelowo z zalogowanego użytkownika
+            UserId = currentUserId,
             Price = totalPrice,
             Date = SelectedDate,
             KidsNumber = KidsCount,
@@ -195,7 +195,7 @@ public class BuyTicketModel : PageModel
                         ProductData = new SessionLineItemPriceDataProductDataOptions
                         {
                             Name = $"Bilet wstępu do Agroskałki ({SelectedDate:dd.MM.yyyy})",
-                            Description = $"Kod biletu: {ticket.Code} | Dorośli: {AdultsCount}, Dzieci: {KidsCount}, Seniorzy: {SeniorsCount}, Maluchy <90cm: {BabiesCount}"
+                            Description = $"Kod biletu: {ticket.Code} | Dorośli: {AdultsCount}, Dzieci: {KidsCount}, Seniorzy: {SeniorsCount}, Maluchy: {BabiesCount}"
                         }
                     },
                     Quantity = 1
