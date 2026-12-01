@@ -61,9 +61,7 @@ namespace Agroskalka.Areas.Identity.Pages.Account
 
             if (user == null)
             {
-                throw new InvalidOperationException(
-                    "Nie udało się odnaleźć użytkownika do weryfikacji dwuetapowej."
-                );
+                return RedirectToPage("./Login", new { returnUrl });
             }
 
             ReturnUrl = returnUrl;
