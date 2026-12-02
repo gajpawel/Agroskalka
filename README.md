@@ -67,6 +67,9 @@ KC_BOOTSTRAP_ADMIN_PASSWORD=admin
 
 # Login (e-mail) konta testowego administratora aplikacji w Keycloak
 KC_TEST_ADMIN_USERNAME=admin@agroskalka.pl
+# Początkowe dane logowania na lokalne konto administratora
+LOCAL_TEST_ADMIN_USERNAME=admin.local@agroskalka.pl
+LOCAL_TEST_ADMIN_PASSWORD=administrator
 ```
 
 ### Jak uzupełnić klucze przed uruchomieniem
@@ -157,7 +160,7 @@ Klucz `STRIPE_WEBHOOK_SECRET` (`whsec_...`) jest generowany dynamicznie przez ko
 
 | Typ konta | Login (E-mail) | Hasło początkowe | Uwagi |
 | --- | --- | --- | --- |
-| **Lokalne (ASP.NET Identity)** | `account@example.com` | `administrator` | Logowanie przez standardowy formularz aplikacji |
+| **Lokalne (ASP.NET Identity)** | `admin.local@agroskalka.pl` *(lub wartośc `LOCAL_TEST_ADMIN_USERNAME`)* | `administrator` *(lub wartość `LOCAL_TEST_ADMIN_PASSWORD`)* | Logowanie przez standardowy formularz aplikacji |
 | **Zewnętrzne (Keycloak SSO)** | `admin@agroskalka.pl` *(lub wartość `KC_TEST_ADMIN_USERNAME`)* | `administrator` | Logowanie przyciskiem **Zaloguj przez Keycloak**; przy pierwszym logowaniu wymuszona zmiana hasła (min. 12 znaków) |
 
 ---

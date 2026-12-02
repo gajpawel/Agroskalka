@@ -293,7 +293,7 @@ using (var scope = app.Services.CreateScope())
         }
     }
 
-    const string adminEmail = "account@example.com";
+    string adminEmail = Environment.GetEnvironmentVariable("LOCAL_TEST_ADMIN_USERNAME") ?? "account@example.com";
 
     if (await users.FindByEmailAsync(adminEmail) == null)
     {
@@ -308,7 +308,7 @@ using (var scope = app.Services.CreateScope())
             IsApproved = true
         };
 
-        var result = await users.CreateAsync(admin, "administrator");
+        var result = await users.CreateAsync(admin, Environment.GetEnvironmentVariable("LOCAL_TEST_ADMIN_PASSWORD") ?? "administrator");
 
         if (result.Succeeded)
         {
