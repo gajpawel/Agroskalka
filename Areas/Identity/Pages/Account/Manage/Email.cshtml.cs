@@ -73,6 +73,15 @@ namespace Agroskalka.Areas.Identity.Pages.Account.Manage
             {
                 return NotFound($"Nie udało się załadować użytkownika o ID '{_userManager.GetUserId(User)}'.");
             }
+            
+            // Blokada dla użytkowników logujących się przez Keycloak
+            var logins = await _userManager.GetLoginsAsync(user);
+            var isKeycloakUser = logins.Any(l => l.LoginProvider == "Keycloak") || !await _userManager.HasPasswordAsync(user);
+
+            if (isKeycloakUser)
+            {
+                return Forbid();
+            }
 
             await LoadAsync(user);
             return Page();
@@ -90,6 +99,15 @@ namespace Agroskalka.Areas.Identity.Pages.Account.Manage
             {
                 await LoadAsync(user);
                 return Page();
+            }
+            
+            // Blokada dla użytkowników logujących się przez Keycloak
+            var logins = await _userManager.GetLoginsAsync(user);
+            var isKeycloakUser = logins.Any(l => l.LoginProvider == "Keycloak") || !await _userManager.HasPasswordAsync(user);
+
+            if (isKeycloakUser)
+            {
+                return Forbid();
             }
 
             var email = await _userManager.GetEmailAsync(user);

@@ -96,6 +96,15 @@ namespace Agroskalka.Areas.Identity.Pages.Account.Manage
             if (await _userManager.GetTwoFactorEnabledAsync(user))
                 return RedirectToPage("./TwoFactorAuthentication");
 
+            // Blokada dla użytkowników logujących się przez Keycloak
+            var logins = await _userManager.GetLoginsAsync(user);
+            var isKeycloakUser = logins.Any(l => l.LoginProvider == "Keycloak") || !await _userManager.HasPasswordAsync(user);
+
+            if (isKeycloakUser)
+            {
+                return Forbid();
+            }
+            
             await LoadSharedKeyAndQrCodeUriAsync(user);
 
             return Page();
@@ -116,6 +125,15 @@ namespace Agroskalka.Areas.Identity.Pages.Account.Manage
             {
                 await LoadSharedKeyAndQrCodeUriAsync(user);
                 return Page();
+            }
+            
+            // Blokada dla użytkowników logujących się przez Keycloak
+            var logins = await _userManager.GetLoginsAsync(user);
+            var isKeycloakUser = logins.Any(l => l.LoginProvider == "Keycloak") || !await _userManager.HasPasswordAsync(user);
+
+            if (isKeycloakUser)
+            {
+                return Forbid();
             }
 
             // Strip spaces and hyphens

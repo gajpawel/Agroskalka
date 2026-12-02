@@ -66,6 +66,15 @@ namespace Agroskalka.Areas.Identity.Pages.Account.Manage
                 return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
             }
 
+            // Blokada dla użytkowników logujących się przez Keycloak
+            var logins = await _userManager.GetLoginsAsync(user);
+            var isKeycloakUser = logins.Any(l => l.LoginProvider == "Keycloak") || !await _userManager.HasPasswordAsync(user);
+
+            if (isKeycloakUser)
+            {
+                return Forbid();
+            }
+
             HasAuthenticator = await _userManager.GetAuthenticatorKeyAsync(user) != null;
             Is2faEnabled = await _userManager.GetTwoFactorEnabledAsync(user);
             IsMachineRemembered = await _signInManager.IsTwoFactorClientRememberedAsync(user);
@@ -80,6 +89,15 @@ namespace Agroskalka.Areas.Identity.Pages.Account.Manage
             if (user == null)
             {
                 return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
+            }
+            
+            // Blokada dla użytkowników logujących się przez Keycloak
+            var logins = await _userManager.GetLoginsAsync(user);
+            var isKeycloakUser = logins.Any(l => l.LoginProvider == "Keycloak") || !await _userManager.HasPasswordAsync(user);
+
+            if (isKeycloakUser)
+            {
+                return Forbid();
             }
 
             await _signInManager.ForgetTwoFactorClientAsync();
