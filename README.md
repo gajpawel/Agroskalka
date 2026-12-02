@@ -182,9 +182,3 @@ Klucz `STRIPE_WEBHOOK_SECRET` (`whsec_...`) jest generowany dynamicznie przez ko
   docker compose up -d --build
   ```
   *(Po pełnym resecie sprawdź ponownie `docker logs agroskalka-stripe` — jeśli klucz `whsec_...` uległ zmianie, zaktualizuj go w `.env` i wykonaj `docker compose up -d --force-recreate web`).*
-
----
-
-## Dokumentacja MFA i KDR
-
-Opis zmian, ograniczenia i scenariusze testowe: [MFA i zniżka KDR](Docs/MFA_KDR_implementacja_i_testy.md).
